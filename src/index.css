@@ -795,7 +795,7 @@ img {
   }
 
   .sidebar .side-label,
-  .sidebar > div {
+  .sidebar>div {
     display: none;
   }
 
@@ -987,6 +987,7 @@ img {
   0% {
     stroke-dashoffset: 110;
   }
+
   60%,
   100% {
     stroke-dashoffset: 0;
@@ -1151,7 +1152,7 @@ img {
   font-size: 11px;
 }
 
-.journey-copy > p {
+.journey-copy>p {
   max-width: 550px;
   margin: 18px 0 24px;
   color: #758078;
@@ -1164,13 +1165,13 @@ img {
   margin: 22px 0 30px;
 }
 
-.journey-list > div {
+.journey-list>div {
   display: flex;
   align-items: flex-start;
   gap: 13px;
 }
 
-.journey-list > div > span {
+.journey-list>div>span {
   display: grid;
   width: 30px;
   height: 30px;
@@ -1266,7 +1267,7 @@ img {
   font-size: 18px;
 }
 
-.doctor-card > p {
+.doctor-card>p {
   min-height: 42px;
   margin: 0 0 18px;
   color: #7b8780;
@@ -1286,7 +1287,7 @@ img {
 }
 
 .doctor-request-form h3,
-.doctor-request-form > button {
+.doctor-request-form>button {
   grid-column: 1 / -1;
 }
 
@@ -1317,7 +1318,7 @@ img {
   margin: 0;
 }
 
-.message-contact-heading > span {
+.message-contact-heading>span {
   color: #87938d;
   font-size: 12px;
   font-weight: 800;
@@ -1341,7 +1342,7 @@ img {
   background: #f3f6f2;
 }
 
-.message-contact > span:last-child {
+.message-contact>span:last-child {
   display: grid;
   gap: 3px;
   min-width: 0;
@@ -1472,7 +1473,7 @@ img {
   text-align: center;
 }
 
-.message-empty > svg {
+.message-empty>svg {
   margin-bottom: 12px;
   color: #c96e93;
 }
@@ -1498,7 +1499,7 @@ img {
   margin-top: 24px;
 }
 
-.profile-summary-stats > div {
+.profile-summary-stats>div {
   display: grid;
   gap: 4px;
   border-top: 1px solid #e9eee9;
@@ -1566,7 +1567,7 @@ img {
   color: #fff;
 }
 
-.footer-brand a > span:last-child {
+.footer-brand a>span:last-child {
   color: #fff;
 }
 
@@ -1700,4 +1701,162 @@ img {
   .cta h2 {
     font-size: 32px;
   }
+}
+
+
+/* =================================
+   MAMACARE DASHBOARD DESIGN
+   WHITE, BLACK AND PINK
+================================= */
+
+.dashboard-wrap {
+  display: block;
+  min-height: calc(100vh - 76px);
+  background: #ffffff;
+}
+
+/* Fixed white sidebar */
+.sidebar {
+  position: fixed;
+  top: 76px;
+  left: 0;
+  bottom: 0;
+  width: 230px;
+  height: calc(100vh - 76px);
+  overflow-y: auto;
+  z-index: 40;
+
+  background: #ffffff;
+  color: #000000;
+  border-right: 1px solid #f1d5dd;
+  padding: 28px 18px;
+}
+
+/* Sidebar heading */
+.side-label {
+  color: #d87591;
+}
+
+/* Sidebar links */
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  color: #000000;
+  transition: all 0.25s ease;
+}
+
+.side-link:hover {
+  background: #fff0f4;
+  color: #c45d7c;
+}
+
+/* Active link */
+.side-link.active {
+  background: #f8dce5;
+  color: #b74768;
+  font-weight: 800;
+}
+
+/* Main dashboard */
+.dash-main {
+  min-width: 0;
+  min-height: calc(100vh - 76px);
+  margin-left: 230px;
+  padding: 32px;
+  background: #ffffff;
+  color: #000000;
+}
+
+/* Headings */
+.dash-heading h1,
+.panel h3,
+.pregnancy-banner h2,
+.feature-card h3,
+.stat-value {
+  color: #000000;
+}
+
+/* Cards */
+.panel,
+.stat-card,
+.feature-card {
+  background: #ffffff;
+  border: 1px solid #f1d5dd;
+  color: #000000;
+}
+
+/* Pink sections */
+.pregnancy-banner,
+.promotion {
+  background: #fff0f4;
+}
+
+/* Progress */
+.progress span,
+.dot {
+  background: #e98da5;
+}
+
+/* Buttons */
+.btn-primary {
+  background: #e98da5;
+  color: #000000;
+}
+
+/* Tables */
+.table th {
+  background: #fff0f4;
+  color: #000000;
+}
+
+.table td {
+  color: #222222;
+  border-color: #f1d5dd;
+}
+
+/* Avatars */
+.avatar {
+  background: #fff0f4;
+  color: #b74768;
+}
+
+/* Mobile */
+@media (max-width: 680px) {
+  .dashboard-wrap {
+    display: block;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 76px;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 8px 10px;
+  }
+
+  .dash-main {
+    margin-left: 0;
+    padding: 16px;
+  }
+}
+
+/* Remove extra space above sidebar heading */
+.sidebar {
+  padding-top: 10px !important;
+}
+
+.sidebar .side-label {
+  margin-top: 0 !important;
+  margin-bottom: 16px;
 }

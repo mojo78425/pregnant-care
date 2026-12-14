@@ -5,12 +5,12 @@ import { LogOut, Menu, X } from 'lucide-react'
 import Brand from './Brand'
 
 const navigation = [
-  ['Home', '/'],
+
   ['About', '/about'],
   ['Services', '/services'],
   ['How it works', '/how-it-works'],
   ['Contact', '/contact'],
-  ['Admin portal', '/admin-portal'],
+
 ]
 
 export default function Header({ user, onLogout }) {
