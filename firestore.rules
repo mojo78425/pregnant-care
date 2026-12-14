@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'admin'
+        && get(userPath(request.auth.uid)).data.status == 'active';
+    }
+
+    function isActiveUser(uid) {
+      return exists(userPath(uid))
+        && get(userPath(uid)).data.status in ['active', 'approved'];
+    }
+
+    function isApprovedDoctor(uid) {
+      return exists(userPath(uid))
+        && get(userPath(uid)).data.role == 'doctor'
+        && get(userPath(uid)).data.status == 'approved';
+    }
+
+    function areMessagePeers(senderUid, recipientUid) {
+      let sender = get(userPath(senderUid)).data;
+      let recipient = get(userPath(recipientUid)).data;
+      return (sender.role == 'mother'
+          && sender.status == 'active'
+          && recipient.role == 'doctor'
+          && recipient.status == 'approved')
+        || (sender.role == 'doctor'
+          && sender.status == 'approved'
+          && recipient.role == 'mother'
+          && recipient.status == 'active');
+    }
+
+    function hasCareAppointment(appointmentId, motherUid, doctorUid) {
+      return exists(/databases/$(database)/documents/appointments/$(appointmentId))
+        && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.motherUid == motherUid
+        && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.doctorUid == doctorUid
+        && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.status in ['confirmed', 'completed'];
+    }
+
+    match /users/{uid} {
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasAll(['uid', 'name', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'role', 'status', 'createdAt', 'updatedAt',
+          'specialization', 'availability'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role in ['mother', 'doctor', 'admin']
+        && request.resource.data.status == (
+          request.resource.data.role == 'mother' ? 'active' : 'pending-verification'
+        )
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow get: if isSelf(uid)
+        || isAdmin()
+        || (resource.data.role == 'doctor' && resource.data.status == 'approved');
+      allow list: if isAdmin()
+        || (resource.data.role == 'doctor' && resource.data.status == 'approved');
+
+      allow update: if (
+        isSelf(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'specialization', 'availability', 'updatedAt'
+        ])
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'specialization', 'availability', 'updatedAt'
+        ])
+        && request.resource.data.status in ['active', 'approved', 'pending-verification', 'suspended']
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /privateProfiles/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create: if isSelf(uid)
+        && get(userPath(uid)).data.role == 'mother'
+        && request.resource.data.keys().hasOnly(['uid', 'dueDate', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'dueDate', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.dueDate is string
+        && request.resource.data.dueDate.size() <= 10
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isSelf(uid)
+        && get(userPath(uid)).data.role == 'mother'
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dueDate', 'updatedAt'])
+        && request.resource.data.dueDate is string
+        && request.resource.data.dueDate.size() <= 10
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isSelf(uid);
+    }
+
+    match /appointments/{appointmentId} {
+      allow create: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && get(userPath(request.auth.uid)).data.role == 'mother'
+        && request.resource.data.keys().hasOnly([
+          'motherUid', 'motherName', 'doctorUid', 'doctorName', 'appointmentType',
+          'preferredDate', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.motherUid == request.auth.uid
+        && request.resource.data.motherName == get(userPath(request.auth.uid)).data.name
+        && request.resource.data.doctorUid is string
+        && isApprovedDoctor(request.resource.data.doctorUid)
+        && request.resource.data.doctorName == get(userPath(request.resource.data.doctorUid)).data.name
+        && request.resource.data.appointmentType is string
+        && request.resource.data.preferredDate is string
+        && request.resource.data.status == 'requested'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow read: if signedIn()
+        && (resource.data.motherUid == request.auth.uid
+          || (resource.data.doctorUid == request.auth.uid && isApprovedDoctor(request.auth.uid))
+          || isAdmin());
+
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          (resource.data.motherUid == request.auth.uid
+            && request.resource.data.status == 'cancelled')
+          || (resource.data.doctorUid == request.auth.uid
+            && isApprovedDoctor(request.auth.uid)
+            && request.resource.data.status in ['confirmed', 'declined', 'completed'])
+          || isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow create: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && request.resource.data.keys().hasOnly([
+          'senderUid', 'senderName', 'recipientUid', 'participants', 'text', 'createdAt'
+        ])
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.senderName == get(userPath(request.auth.uid)).data.name
+        && request.resource.data.recipientUid is string
+        && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([
+          request.auth.uid, request.resource.data.recipientUid
+        ])
+        && isActiveUser(request.resource.data.recipientUid)
+        && areMessagePeers(request.auth.uid, request.resource.data.recipientUid)
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+
+      allow read: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && resource.data.participants.hasAny([request.auth.uid]);
+
+      allow update: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt == request.time;
+
+      allow delete: if signedIn()
+        && (resource.data.senderUid == request.auth.uid || isAdmin());
+    }
+
+    match /carePlans/{planId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'doctorUid', 'motherUid', 'appointmentId', 'title', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.doctorUid == request.auth.uid
+        && isApprovedDoctor(request.auth.uid)
+        && request.resource.data.motherUid is string
+        && request.resource.data.appointmentId is string
+        && hasCareAppointment(
+          request.resource.data.appointmentId,
+          request.resource.data.motherUid,
+          request.resource.data.doctorUid
+        )
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 5000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow read: if signedIn()
+        && ((resource.data.doctorUid == request.auth.uid && isApprovedDoctor(request.auth.uid))
+          || resource.data.motherUid == request.auth.uid);
+      allow update: if signedIn()
+        && resource.data.doctorUid == request.auth.uid
+        && isApprovedDoctor(request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'notes', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn()
+        && resource.data.doctorUid == request.auth.uid
+        && isApprovedDoctor(request.auth.uid);
+    }
+
+    match /healthRecords/{recordId} {
+      allow create: if signedIn()
+        && isActiveUser(request.auth.uid)
+        && get(userPath(request.auth.uid)).data.role == 'mother'
+        && request.resource.data.keys().hasOnly(['ownerUid', 'title', 'notes', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() > 0
+        && request.resource.data.notes.size() <= 5000
+        && request.resource.data.createdAt == request.time;
+
+      allow read, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /promotions/{promotionId} {
+      allow read: if isAdmin() || resource.data.active == true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'active', 'endDate', 'createdAt', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'description', 'active', 'endDate', 'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /contactMessages/{messageId} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 5000
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+  }
+}

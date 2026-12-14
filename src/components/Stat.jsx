@@ -1,0 +1,1 @@
+export default function Stat({label,value,note,icon}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><span>{icon}</span></div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>}

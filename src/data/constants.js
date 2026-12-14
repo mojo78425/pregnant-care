@@ -1,0 +1,7 @@
+import { Activity, Baby, Bell, CalendarDays, ClipboardList, Clock3, Heart, Home, ShieldCheck, Stethoscope, UserRound, Users, MessageCircle } from 'lucide-react'
+
+export const iconMap = { Home, Heart, Baby, Stethoscope, CalendarDays, MessageCircle, ClipboardList, Users, Activity, ShieldCheck, Bell, UserRound, Clock3 }
+
+export const motherMenu = [['Overview','/mother','Home'],['Pregnancy tracker','/mother/tracker','Baby'],['Find a doctor','/mother/doctors','Stethoscope'],['Appointments','/mother/appointments','CalendarDays'],['Messages','/mother/messages','MessageCircle'],['Daily routine','/mother/routine','Clock3'],['Health records','/mother/records','ClipboardList'],['Health tips','/mother/tips','Heart'],['Promotions','/mother/promotions','Activity'],['My profile','/mother/profile','UserRound']]
+export const doctorMenu = [['Overview','/doctor','Home'],['My patients','/doctor/patients','Users'],['Appointments','/doctor/appointments','CalendarDays'],['Messages','/doctor/messages','MessageCircle'],['Care plans','/doctor/care-plans','ClipboardList'],['My schedule','/doctor/schedule','Clock3'],['My profile','/doctor/profile','UserRound']]
+export const adminMenu = [['Overview','/admin','Home'],['Mothers','/admin/mothers','Heart'],['Doctors','/admin/doctors','Stethoscope'],['Admins','/admin/admins','ShieldCheck'],['Appointments','/admin/appointments','CalendarDays'],['Support inbox','/admin/records','ClipboardList'],['Promotions','/admin/promotions','Activity'],['Reports','/admin/reports','ShieldCheck'],['Settings','/admin/settings','Users']]
